@@ -1,4 +1,4 @@
-const {fetchAllUsers,fetchUserById,fetchUserByEmail,addUser,editUser,removeUser} = require("../services/userService");
+const {fetchAllUsers,fetchUserById,fetchUserByEmail,addUser,loginUser,editUser,removeUser} = require("../services/userService");
 
 
 async function getUsers(req,res,next){
@@ -95,6 +95,22 @@ async function createUser(req,res,next){
 }
 
 
+async function login(req, res, next) {
+    try {
+        const result = await loginUser(req.body);
+
+        res.status(200).json({
+            success: true,
+            message: "Login successful",
+            token: result.token,
+            data: result.user
+        });
+
+    } catch (error) {
+        next(error);
+    }
+}
+
 //put method
 async function updateUser(req,res,next){
     try{
@@ -154,6 +170,7 @@ module.exports={
     getUserById,
     getUserByEmail,
     createUser,
+    login,
     updateUser,
     deleteUser
 };

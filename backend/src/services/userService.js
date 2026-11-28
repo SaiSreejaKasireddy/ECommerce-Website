@@ -1,4 +1,6 @@
+const jwt=require("jsonwebtoken");
 const bcrypt = require("bcrypt");
+
 const { getAllUsers,getUserById,getUserByEmail,getUserByEmailSafe,createUser,updateUser,deleteUser } =require("../models/userModel");
 const {validateUser,validateUserUpdate}=require("../Validation/userValidation");
 
@@ -48,6 +50,68 @@ async function addUser(userData) {
 
 
 
+
+
+async function loginUser(loginData) {
+    const { email, password } = loginData;
+
+    // 1. Check whether the user exists
+    const user = await getUserByEmail(email);
+
+    if (!user) {
+        const error = new Error("Invalid email or password");
+        error.statusCode = 401;
+        throw error;
+    }
+
+    // 2. Check whether the account is active
+    if (user.status !== "active") {
+        const error = new Error("Account is inactive");
+        error.statusCode = 403;
+        throw error;
+    }
+
+    // 3. Compare entered password with stored password hash
+    const isPasswordValid = await bcrypt.compare(
+        password,
+        user.password
+    );
+
+    if (!isPasswordValid) {
+        const error = new Error("Invalid email or password");
+        error.statusCode = 401;
+        throw error;
+    }
+
+    // 4. Return safe user information
+    // Get safe user information
+const safeUser = await getUserByEmailSafe(email);
+
+// Check JWT configuration
+if (!process.env.JWT_SECRET) {
+    throw new Error("JWT_SECRET is not configured");
+}
+
+// Generate JWT token
+const token = jwt.sign(
+    {
+        id: safeUser.id,
+        role: safeUser.role
+    },
+    process.env.JWT_SECRET,
+    {
+        expiresIn: process.env.JWT_EXPIRES_IN || "1d"
+    }
+);
+
+// Return token and safe user information
+return {
+    token,
+    user: safeUser
+};
+}
+
+
 //put method updation
 async function editUser(id,userData){
     const validationError=validateUserUpdate(userData);
@@ -89,6 +153,7 @@ module.exports={
     fetchUserById,
     fetchUserByEmail,
     addUser,
+    loginUser,
     editUser,
     removeUser
 
