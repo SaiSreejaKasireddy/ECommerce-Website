@@ -6,6 +6,7 @@ const orderRoutes=require("./src/routes/orderRoutes");
 const cartRoutes = require("./src/routes/cartRoutes");
 const addressRoutes = require("./src/routes/addressRoutes");
 const checkoutRoutes = require("./src/routes/checkoutRoutes");
+const wishlistRoutes = require("./src/routes/wishlistRoutes");
 const errorHandler=require("./src/middleware/errorMiddleware");
 
 const app=express();
@@ -17,6 +18,7 @@ app.use("/api/orders",orderRoutes);
 app.use("/api/cart",cartRoutes);
 app.use("/api/addresses", addressRoutes);
 app.use("/api/checkout", checkoutRoutes);
+app.use("/api/wishlist", wishlistRoutes);
 app.get("/api/health",(req,res)=>{
     res.json({
         success:true,
