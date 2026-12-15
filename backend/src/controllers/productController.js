@@ -1,4 +1,4 @@
-const {fetchAllProducts,fetchProductById,addProduct,editProduct,removeProduct}=require("../services/productService");
+const {fetchAllProducts,fetchProductById,addProduct,editProduct,removeProduct,searchProductsByKeyword,filterProducts}=require("../services/productService");
 
 async function getProducts(req,res,next){
     try{
@@ -71,10 +71,52 @@ async function deleteProduct(req,res,next){
 }
 
 
+
+async function searchProductsController(req, res, next) {
+    try {
+        const keyword = req.query.q;
+
+        const products = await searchProductsByKeyword(keyword);
+
+        res.status(200).json({
+            success: true,
+            count: products.length,
+            data: products
+        });
+    } catch (error) {
+        next(error);
+    }
+}
+
+
+async function filterProductsController(req, res, next) {
+    try {
+        const filters = {
+            category_id: req.query.category_id,
+            minPrice: req.query.minPrice,
+            maxPrice: req.query.maxPrice,
+            inStock: req.query.inStock,
+            sort: req.query.sort
+        };
+
+        const products = await filterProducts(filters);
+
+        res.status(200).json({
+            success: true,
+            count: products.length,
+            data: products
+        });
+    } catch (error) {
+        next(error);
+    }
+}
+
 module.exports={
     getProducts,
      getProductById,
     createProduct,
     updateProduct,
-    deleteProduct
+    deleteProduct,
+    searchProductsController,
+    filterProductsController
 };

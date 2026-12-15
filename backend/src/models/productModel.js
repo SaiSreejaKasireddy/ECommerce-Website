@@ -111,10 +111,111 @@ async function deleteProduct(id){
     return result;
 }
 
+
+
+
+async function searchProducts(keyword) {
+    const searchTerm = `%${keyword}%`;
+
+    const [rows] = await con.promise().query(
+        `SELECT
+            p.id,
+            p.name,
+            p.description,
+            p.price,
+            p.stock,
+            p.image_url,
+            p.status,
+            p.created_at,
+            p.updated_at,
+            c.id AS category_id,
+            c.name AS category_name
+        FROM products p
+        JOIN categories c
+            ON p.category_id = c.id
+        WHERE p.name LIKE ?
+           OR p.description LIKE ?
+           OR c.name LIKE ?`,
+        [searchTerm, searchTerm, searchTerm]
+    );
+
+    return rows;
+}
+
+
+
+async function getFilteredProducts(filters) {
+    const {
+        category_id,
+        minPrice,
+        maxPrice,
+        inStock,
+        sort
+    } = filters;
+
+    let query = `
+        SELECT
+            p.id,
+            p.name,
+            p.description,
+            p.price,
+            p.stock,
+            p.image_url,
+            p.status,
+            p.created_at,
+            p.updated_at,
+            c.id AS category_id,
+            c.name AS category_name
+        FROM products p
+        JOIN categories c
+            ON p.category_id = c.id
+        WHERE 1=1
+    `;
+
+    const values = [];
+
+    if (category_id) {
+        query += " AND p.category_id = ?";
+        values.push(category_id);
+    }
+
+    if (minPrice !== undefined) {
+        query += " AND p.price >= ?";
+        values.push(minPrice);
+    }
+
+    if (maxPrice !== undefined) {
+        query += " AND p.price <= ?";
+        values.push(maxPrice);
+    }
+
+    if (inStock === "true") {
+        query += " AND p.stock > 0";
+    }
+
+    if (inStock === "false") {
+        query += " AND p.stock = 0";
+    }
+
+    if (sort === "price_asc") {
+        query += " ORDER BY p.price ASC";
+    } else if (sort === "price_desc") {
+        query += " ORDER BY p.price DESC";
+    } else if (sort === "newest") {
+        query += " ORDER BY p.created_at DESC";
+    }
+
+    const [rows] = await con.promise().query(query, values);
+
+    return rows;
+}
+
+
 module.exports={
     getAllProducts,
     getProductsById,
     createProduct,
     updateProduct,
-    deleteProduct
+    deleteProduct,searchProducts,
+    getFilteredProducts
 };

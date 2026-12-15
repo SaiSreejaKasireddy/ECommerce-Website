@@ -1,5 +1,5 @@
 const {
-    getAllProducts,createProduct,getProductsById,updateProduct,deleteProduct
+    getAllProducts,createProduct,getProductsById,updateProduct,deleteProduct,searchProducts,getFilteredProducts
 }=require("../models/productModel");
 
 
@@ -109,10 +109,111 @@ async function removeProduct(id){
 }
 
 
+async function searchProductsByKeyword(keyword) {
+    if (!keyword || !keyword.trim()) {
+        const error = new Error("Search keyword is required");
+        error.statusCode = 400;
+        throw error;
+    }
+
+    const products = await searchProducts(keyword.trim());
+
+    return products;
+}
+
+
+
+async function filterProducts(filters) {
+    const {
+        category_id,
+        minPrice,
+        maxPrice,
+        inStock,
+        sort
+    } = filters;
+
+    // Validate category ID
+    if (
+        category_id !== undefined &&
+        (!Number.isInteger(Number(category_id)) || Number(category_id) <= 0)
+    ) {
+        const error = new Error("Invalid category ID");
+        error.statusCode = 400;
+        throw error;
+    }
+
+    // Validate minimum price
+    if (
+        minPrice !== undefined &&
+        (!Number.isFinite(Number(minPrice)) || Number(minPrice) < 0)
+    ) {
+        const error = new Error("Invalid minimum price");
+        error.statusCode = 400;
+        throw error;
+    }
+
+    // Validate maximum price
+    if (
+        maxPrice !== undefined &&
+        (!Number.isFinite(Number(maxPrice)) || Number(maxPrice) < 0)
+    ) {
+        const error = new Error("Invalid maximum price");
+        error.statusCode = 400;
+        throw error;
+    }
+
+    // Check price range
+    if (
+        minPrice !== undefined &&
+        maxPrice !== undefined &&
+        Number(minPrice) > Number(maxPrice)
+    ) {
+        const error = new Error("Minimum price cannot exceed maximum price");
+        error.statusCode = 400;
+        throw error;
+    }
+
+    // Validate stock filter
+    if (
+        inStock !== undefined &&
+        !["true", "false"].includes(inStock)
+    ) {
+        const error = new Error("inStock must be true or false");
+        error.statusCode = 400;
+        throw error;
+    }
+
+    // Validate sorting option
+    const allowedSortOptions = [
+        "price_asc",
+        "price_desc",
+        "newest"
+    ];
+
+    if (sort !== undefined && !allowedSortOptions.includes(sort)) {
+        const error = new Error("Invalid sorting option");
+        error.statusCode = 400;
+        throw error;
+    }
+
+    const products = await getFilteredProducts({
+        category_id,
+        minPrice: minPrice !== undefined ? Number(minPrice) : undefined,
+        maxPrice: maxPrice !== undefined ? Number(maxPrice) : undefined,
+        inStock,
+        sort
+    });
+
+    return products;
+}
+
+
 module.exports={
     fetchAllProducts,
     addProduct,
     fetchProductById,
     editProduct,
-    removeProduct
+    removeProduct,
+    searchProductsByKeyword,
+    filterProducts
 };
