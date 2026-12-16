@@ -211,11 +211,47 @@ async function getFilteredProducts(filters) {
 }
 
 
+async function getPaginatedProducts(limit, offset) {
+    const [rows] = await con.promise().query(
+        `SELECT
+            p.id,
+            p.name,
+            p.description,
+            p.price,
+            p.stock,
+            p.image_url,
+            p.status,
+            p.created_at,
+            p.updated_at,
+            c.id AS category_id,
+            c.name AS category_name
+        FROM products p
+        JOIN categories c
+            ON p.category_id = c.id
+        ORDER BY p.id DESC
+        LIMIT ? OFFSET ?`,
+        [limit, offset]
+    );
+
+    return rows;
+}
+
+async function getProductsCount() {
+    const [rows] = await con.promise().query(
+        "SELECT COUNT(*) AS total FROM products"
+    );
+
+    return rows[0].total;
+}
+
+
 module.exports={
     getAllProducts,
     getProductsById,
     createProduct,
     updateProduct,
     deleteProduct,searchProducts,
-    getFilteredProducts
+    getFilteredProducts,
+    getPaginatedProducts,
+    getProductsCount
 };

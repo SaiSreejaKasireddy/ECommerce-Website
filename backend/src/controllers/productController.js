@@ -1,14 +1,19 @@
-const {fetchAllProducts,fetchProductById,addProduct,editProduct,removeProduct,searchProductsByKeyword,filterProducts}=require("../services/productService");
+const {fetchAllProducts,fetchPaginatedProducts,fetchProductById,addProduct,editProduct,removeProduct,searchProductsByKeyword,filterProducts}=require("../services/productService");
 
-async function getProducts(req,res,next){
-    try{
-        const products=await fetchAllProducts();
+async function getProducts(req, res, next) {
+    try {
+        const page = req.query.page || 1;
+        const limit = req.query.limit || 10;
+
+        const result = await fetchPaginatedProducts(page, limit);
+
         res.status(200).json({
-            success:true,
-            data:products
+            success: true,
+            data: result.products,
+            pagination: result.pagination
         });
-    }
-    catch(error){
+
+    } catch (error) {
         next(error);
     }
 }

@@ -1,5 +1,6 @@
 const {
-    getAllProducts,createProduct,getProductsById,updateProduct,deleteProduct,searchProducts,getFilteredProducts
+    getAllProducts,createProduct,getProductsById,updateProduct,deleteProduct,searchProducts,getFilteredProducts,getPaginatedProducts,
+    getProductsCount
 }=require("../models/productModel");
 
 
@@ -8,6 +9,47 @@ async function fetchAllProducts(){
     return products;
 }
 
+
+async function fetchPaginatedProducts(page = 1, limit = 10) {
+
+    page = Number(page);
+    limit = Number(limit);
+
+    // Validate page
+    if (!Number.isInteger(page) || page < 1) {
+        const error = new Error("Page must be a positive integer");
+        error.statusCode = 400;
+        throw error;
+    }
+
+    // Validate limit
+    if (!Number.isInteger(limit) || limit < 1 || limit > 100) {
+        const error = new Error("Limit must be between 1 and 100");
+        error.statusCode = 400;
+        throw error;
+    }
+
+    // Calculate offset
+    const offset = (page - 1) * limit;
+
+    // Fetch products and total count
+    const products = await getPaginatedProducts(limit, offset);
+    const totalProducts = Number(await getProductsCount());
+
+    const totalPages = Math.ceil(totalProducts / limit);
+
+    return {
+        products,
+        pagination: {
+            currentPage: page,
+            limit,
+            totalProducts,
+            totalPages,
+            hasNextPage: page < totalPages,
+            hasPreviousPage: page > 1
+        }
+    };
+}
 
 async function addProduct(productData){
     const{
@@ -208,8 +250,9 @@ async function filterProducts(filters) {
 }
 
 
-module.exports={
+module.exports = {
     fetchAllProducts,
+    fetchPaginatedProducts,
     addProduct,
     fetchProductById,
     editProduct,
