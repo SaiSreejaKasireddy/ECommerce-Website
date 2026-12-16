@@ -112,31 +112,41 @@ async function login(req, res, next) {
 }
 
 //put method
-async function updateUser(req,res,next){
-    try{
-      
-        const result=await editUser(req.params.id,req.body);
-        res.status(200).json({
-            success:true,
-            message:"User updated successfully",
-            affectedRows:result.affectedRows
-        });
-    }
-    catch(error){
-      /*  console.error(error);
-        if(error.statusCode){
-            return res.status(error.statusCode).json({
-                success:false,
-                message:error.message
+
+async function updateUser(req, res, next) {
+    try {
+        const requestedUserId = Number(req.params.id);
+        const loggedInUserId = Number(req.user.id);
+        const userRole = req.user.role;
+
+        // Customers can update only their own account.
+        // Admins can update any account.
+        if (
+            userRole !== "admin" &&
+            loggedInUserId !== requestedUserId
+        ) {
+            return res.status(403).json({
+                success: false,
+                message: "You are not authorized to update this user"
             });
         }
-        res.status(500).json({
-            success:false,
-            message:"Failed to update user"
-        });*/
+
+        const result = await editUser(
+            requestedUserId,
+            req.body
+        );
+
+        res.status(200).json({
+            success: true,
+            message: "User updated successfully",
+            affectedRows: result.affectedRows
+        });
+
+    } catch (error) {
         next(error);
     }
 }
+
 
 //delete
 async function deleteUser(req,res,next){

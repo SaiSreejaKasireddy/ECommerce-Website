@@ -1,26 +1,55 @@
+
 const express = require("express");
-const { getUsers,getUserById,getUserByEmail,createUser,login,updateUser,deleteUser} = require("../controllers/userController");
+
+const {
+    getUsers,
+    getUserById,
+    getUserByEmail,
+    createUser,
+    login,
+    updateUser,
+    deleteUser
+} = require("../controllers/userController");
+
 const authenticateToken = require("../middleware/authMiddleware");
+const authorizeRoles = require("../middleware/authorizeMiddleware");
+
 const router = express.Router();
 
-router.get("/", getUsers);
+// Public routes
+router.post("/", createUser);
+router.post("/login", login);
+
+// Authenticated profile route
 router.get("/profile", authenticateToken, (req, res) => {
-
-    console.log("PROFILE ROUTE HIT");
-    console.log("Authenticated User:", req.user);
-
     res.status(200).json({
         success: true,
         message: "Access granted",
         user: req.user
     });
 });
-router.get("/email/:email",getUserByEmail);
-router.get("/:id",getUserById);
-// router post put delete 
 
-router.post("/",createUser);
-router.post("/login", login);
-router.put("/:id",updateUser);
-router.delete("/:id",deleteUser);
+// Admin-only routes
+router.get("/", authenticateToken, authorizeRoles("admin"), getUsers);
+
+router.get("/email/:email",
+    authenticateToken,
+    authorizeRoles("admin"),
+    getUserByEmail
+);
+
+router.get("/:id",
+    authenticateToken,
+    authorizeRoles("admin"),
+    getUserById
+);
+
+router.put("/:id", authenticateToken, updateUser);
+
+router.delete("/:id",
+    authenticateToken,
+    authorizeRoles("admin"),
+    deleteUser
+);
+
 module.exports = router;
