@@ -3,12 +3,26 @@ async function fetchAllOrders(){
     const orders= await getAllOrders();
     return orders;
 }
+
+
 async function addOrder(orderData) {
     const { user_id, shipping_address, items } = orderData;
 
+    // Validate user ID
+    if (!Number.isInteger(Number(user_id)) || Number(user_id) <= 0) {
+        const error = new Error("Invalid user ID");
+        error.statusCode = 400;
+        throw error;
+    }
+
     // Validate required fields
-    if (!user_id || !shipping_address || !shipping_address.trim() ||
-        !Array.isArray(items) || items.length === 0) {
+    if (
+        !shipping_address ||
+        typeof shipping_address !== "string" ||
+        !shipping_address.trim() ||
+        !Array.isArray(items) ||
+        items.length === 0
+    ) {
         const error = new Error(
             "User ID, shipping address, and order items are required"
         );
@@ -34,13 +48,14 @@ async function addOrder(orderData) {
     }
 
     const orderId = await createOrder({
-        user_id,
+        user_id: Number(user_id),
         shipping_address: shipping_address.trim(),
         items
     });
 
     return orderId;
 }
+
 
 
 async function fetchOrderById(id) {
